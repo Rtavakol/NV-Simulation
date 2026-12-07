@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NV level anticrossings · MagLab</title>
+<style>
+:root{color-scheme:dark;--bg:#0b111b;--panel:#121d2b;--line:#2c4154;--text:#edf4fa;--muted:#a8bbce;--mint:#6de4c0;--blue:#8eb8ff;--gold:#ffcc87}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,sans-serif}
+main{max-width:1350px;margin:auto;padding:28px}a{color:var(--mint)}h1{font-size:clamp(28px,5vw,47px);letter-spacing:-.04em;margin:12px 0 5px}h2{font-size:17px;margin:0 0 8px}p{color:var(--muted);line-height:1.55;margin:.45em 0}
+header{margin-bottom:20px}.layout{display:grid;grid-template-columns:280px minmax(0,1fr);gap:16px;align-items:start}.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:17px}.plots{display:grid;gap:14px;min-width:0}.controls{display:grid;gap:13px}.control{display:grid;gap:5px}
+select,input[type=number],button{font:inherit;background:#0d1724;color:var(--text);border:1px solid #496377;border-radius:7px;padding:7px 9px;width:100%}input[type=range]{width:100%;accent-color:var(--mint);margin:0}button{width:auto;cursor:pointer}button:disabled,select:disabled{opacity:.55;cursor:default}:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+canvas{display:block;width:100%;height:265px}#energy{cursor:crosshair}.caption,.legend,footer{font-size:13px}.legend,.actions{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}.legend span::before{content:"";display:inline-block;width:14px;border-top:3px solid var(--swatch);margin-right:6px;vertical-align:middle}.mint{--swatch:var(--mint)}.blue{--swatch:var(--blue)}.gold{--swatch:var(--gold)}.gray{--swatch:#91a5b7}
+.readout{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.readout div{background:#0d1724;border-radius:8px;padding:9px;color:var(--muted);font-size:13px}.readout strong{display:block;color:var(--text);font-size:20px;font-variant-numeric:tabular-nums}.population{display:grid;grid-template-columns:75px 1fr 54px;gap:8px;align-items:center;margin-top:8px}meter{width:100%;accent-color:var(--mint)}
+summary{cursor:pointer;color:var(--text)}footer{margin-top:16px;color:var(--muted)}[hidden]{display:none!important}
+@media(max-width:780px){main{padding:16px}.layout{grid-template-columns:1fr}}
+</style>
+</head>
+<body><main>
+<header><a href="maglab.html">← MagLab</a><h1>NV level anticrossings</h1><p>Explore how an axial bias field enables optical polarization of the intrinsic <sup>15</sup>N nucleus.</p></header>
+<div class="layout">
+<aside class="panel controls" aria-label="Simulation controls">
+<label class="control">Anticrossing<select id="region"><option value="es">Excited state · ESLAC</option><option value="gs">Ground state · GSLAC</option></select></label>
+<label class="control">Model<select id="model"><option value="7">7-level optical cycle</option><option value="5">5-level optical cycle</option><option value="3">3-state teaching model</option></select></label>
+<label class="control">Optical rate preset<select id="preset"><option value="0">Table I · Model 1</option><option value="1">Table I · Model 2</option><option value="2">Table I · Model 3</option><option value="3" selected>Table I · Model 4</option></select></label>
+<label class="control">Axial field <output id="fieldValue"></output><input id="field" type="range" step="0.001"></label>
+<button id="center" type="button">Center on the flip-flop</button>
+<label class="control">Excitation rate (µs⁻¹)<input id="laser" type="number" min="0" max="100" step="0.1" value="4"></label>
+<label class="control">Laser on (µs)<input id="on" type="number" min="0" max="20" step="0.1" value="2"></label>
+<label class="control">Dark wait (µs)<input id="wait" type="number" min="0" max="20" step="0.1" value="2"></label>
+<p id="modelNote" class="caption"></p>
+</aside>
+<div class="plots">
+<section class="panel">
+<h2>Energy levels near the flip-flop</h2><p id="pairNote" class="caption">Click the plot or use the field slider to select a bias field.</p>
+<canvas id="energy" role="img" aria-label="Coupled and uncoupled energy levels versus axial field"></canvas>
+<div class="legend"><span class="mint">Coupled pair</span><span class="gray">Uncoupled pair</span></div>
+<div class="readout"><div>Bias field<strong id="bRead"></strong></div><div>Pair splitting<strong id="gapRead"></strong></div><div>State mixing<strong id="mixRead"></strong></div></div>
+<p class="caption">Mixing is 100% when the two bare states contribute equal weight to each eigenstate.</p>
+</section>
+<section class="panel">
+<h2>Polarization at the selected field</h2><p class="caption">The shaded interval marks the laser pulse. The nuclear curve is signed, with +100% corresponding to all nuclei in ↑.</p>
+<canvas id="dynamics" role="img" aria-label="Nuclear polarization and ground-state electron population against time"></canvas>
+<div class="legend"><span class="mint">Nuclear polarization</span><span class="blue" id="electronLegend">Ground-state mₛ = 0 population</span><span class="gold" id="singletLegend">Singlet population</span></div>
+<div class="control" style="margin-top:14px"><label for="time">Time cursor <output id="timeValue"></output></label><input id="time" type="range" min="0" step="1"></div>
+<div class="population"><span>Nuclear ↑</span><meter id="upMeter" min="0" max="1"></meter><output id="upValue"></output></div>
+<div class="population"><span>Nuclear ↓</span><meter id="downMeter" min="0" max="1"></meter><output id="downValue"></output></div>
+<div class="actions" style="margin-top:14px"><button id="play" type="button">Play buildup</button><button id="csv" type="button">Download CSV</button></div>
+</section>
+<details class="panel"><summary>Model assumptions and source</summary>
+<p>The field is axial. The plotted energies are those of |0, ↓⟩ and |−1, ↑⟩ in the selected manifold, relative to their mean. The optical models keep the coherence of this pair and treat optical transitions as population jumps. Only the flip-flop in the selected manifold is included in each run.</p>
+<p>The 5-level model drops both mₛ = +1 levels. The 7-level model includes them in the optical populations. Both use the selected Table I rates, approximate pair dephasing with the paper’s T₂* values, and omit slow spin relaxation and charge conversion. The 3-state model couples the same pair and uses an effective laser-driven reset |−1, ↑⟩ → |0, ↑⟩. Its population timing is illustrative.</p>
+<p>The ESLAC setup uses the <sup>15</sup>N parameters in Table II and the excitation rate illustrated in Figure 3(b). This implementation has not been numerically benchmarked against that figure. <a href="https://arxiv.org/abs/2011.12039">Duarte et al., arXiv:2011.12039</a></p>
+</details>
+</div></div><footer>Developed by R. Tavakoli Dinani · MagLab</footer>
+</main><script>
+"use strict";
+const byId = id => document.getElementById(id);
+const ui = Object.fromEntries([...document.querySelectorAll("[id]")].map(el => [el.id, el]));
+const GAMMA_E = 28.025; // MHz/mT
+const GAMMA_N = -0.004316; // MHz/mT, sign convention of Eq. (1)
+const parameters = {
+  es: {D:1420, az:-58.1, transverse:-77, width:4, dephasing:1/0.006},
+  gs: {D:2870, az:3.4, transverse:7.8, width:0.65, dephasing:1/3}
+};
+// Table I in inverse microseconds, except the dimensionless nonconserving fraction.
+const presets = [
+  [77,1.5/77,0,30,3.3,0], [62.7,0.01,12.97,80,3.45,1.08],
+  [63.2,0,10.8,60.7,0.8,0.4], [67.4,0,9.9,91.6,4.83,1.055]
+];
+const colors = {mint:"#6de4c0", blue:"#8eb8ff", gold:"#ffcc87", gray:"#91a5b7"};
+const tau = 2*Math.PI;
+let samples = [];
+let validatedSettings;
+let animation = 0;
+let plotField;
+const centerField = p => (p.D-p.az/2)/(GAMMA_E-GAMMA_N);
+const detuning = (p,b) => p.D-p.az/2-(GAMMA_E-GAMMA_N)*b;
+const coupling = p => p.transverse*Math.SQRT2/4;
+function simulate(settings) {
+  const {p, region, field, model, preset, laser, on, wait} = settings;
+  const [decay,e,iscZero,iscOther,returnZero,returnOther] = presets[preset];
+  const teaching = model === 3;
+  const spins = model === 7 ? 3 : 2;
+  const excited = 2*spins;
+  const singlet = 4*spins;
+  const count = teaching ? 3 : singlet+2;
+  const manifold = region === "es" && !teaching ? excited : 0;
+  // Within a manifold, the order is (0↑,0↓,−1↑,−1↓,[+1↑,+1↓]).
+  const a = manifold+1, b = manifold+2;
+  const omega = tau*detuning(p,field), g = tau*coupling(p);
+  let y = new Float64Array(count+2);
+  if (teaching) y[0] = y[1] = 0.5;
+  else for (let i=0; i<excited; i++) y[i] = 1/excited;
+  function generator(k) {
+    const jumps = [];
+    const outgoing = new Float64Array(count);
+    function jump(from,to,rate) {
+      if (rate === 0) return;
+      jumps.push([from,to,rate]);
+      outgoing[from] += rate;
+    }
+    if (teaching) jump(2,0,k);
+    else for (let spin=0;spin<spins;spin++) for (let n=0;n<2;n++) {
+      const index = 2*spin+n;
+      jump(index,excited+index,k);
+      jump(excited+index,index,decay);
+      jump(excited+index,singlet+n,spin === 0 ? iscZero : iscOther);
+      jump(singlet+n,index,spin === 0 ? returnZero : returnOther);
+      for (let other=0;other<spins;other++) {
+        if ((spin === 0) === (other === 0)) continue;
+        jump(index,excited+2*other+n,e*k);
+        jump(excited+index,2*other+n,e*decay);
+      }
+    }
+    const damping = (outgoing[a]+outgoing[b])/2+p.dephasing;
+    return (state,out) => {
+      out.fill(0);
+      for (const [from,to,rate] of jumps) {
+        const flow = rate*state[from];
+        out[from] -= flow;
+        out[to] += flow;
+      }
+      const real = state[count], imag = state[count+1];
+      out[a] -= 2*g*imag;
+      out[b] += 2*g*imag;
+      out[count] = -omega*imag-damping*real;
+      out[count+1] = omega*real+g*(state[a]-state[b])-damping*imag;
+    };
+  }
+  const stages = Array.from({length:5},()=>new Float64Array(y.length));
+  const [s1,s2,s3,s4,temp] = stages;
+  function advance(f,dt) {
+    const steps = Math.ceil(dt*Math.max(300,Math.abs(omega)+2*Math.abs(g)));
+    const h = dt/steps;
+    for(let step=0;step<steps;step++) {
+      f(y,s1);
+      for(let i=0;i<y.length;i++) temp[i] = y[i]+h*s1[i]/2;
+      f(temp,s2);
+      for(let i=0;i<y.length;i++) temp[i] = y[i]+h*s2[i]/2;
+      f(temp,s3);
+      for(let i=0;i<y.length;i++) temp[i] = y[i]+h*s3[i];
+      f(temp,s4);
+      for(let i=0;i<y.length;i++) y[i] += h*(s1[i]+2*s2[i]+2*s3[i]+s4[i])/6;
+    }
+  }
+  const result = [];
+  function record(t) {
+    let up=0, down=0;
+    for (let i=0;i<count;i+=2) {
+      up+=y[i];
+      if(i+1<count) down+=y[i+1];
+    }
+    result.push({t,up,down,n:up-down,e:y[0]+y[1],s:teaching ? 0 : y[singlet]+y[singlet+1]});
+  }
+  function segment(start,duration,rate) {
+    if (!duration) return;
+    const derivative = generator(rate);
+    for(let i=1;i<=180;i++) {
+      advance(derivative,duration/180);
+      record(start+i*duration/180);
+    }
+  }
+  record(0);
+  segment(0,on,laser);
+  segment(on,wait,0);
+  return result;
+}
+function chart(canvas, spec) {
+  const width = canvas.clientWidth, height = canvas.clientHeight, dpr = devicePixelRatio || 1;
+  if (!width || !height) return;
+  canvas.width = Math.round(width*dpr);
+  canvas.height = Math.round(height*dpr);
+  const c = canvas.getContext("2d");
+  c.scale(dpr,dpr);
+  const left=65, right=width-18, top=13, bottom=height-45;
+  const x = value => left+(right-left)*(value-spec.x0)/(spec.x1-spec.x0);
+  const y = value => bottom-(bottom-top)*(value-spec.y0)/(spec.y1-spec.y0);
+  if (spec.shade>spec.x0) {
+    c.fillStyle="#22453f";
+    c.fillRect(left,top,x(Math.min(spec.shade,spec.x1))-left,bottom-top);
+  }
+  c.font="12px system-ui";
+  for(let i=0;i<=4;i++) {
+    const value=spec.y0+(spec.y1-spec.y0)*i/4;
+    c.strokeStyle="#2c4154";c.beginPath();c.moveTo(left,y(value));c.lineTo(right,y(value));c.stroke();
+    c.fillStyle="#b8cbdd";c.textAlign="right";c.textBaseline="middle";
+    c.fillText(spec.yFormat(value),left-7,y(value));
+  }
+  for(let i=0;i<=4;i++) {
+    const value=spec.x0+(spec.x1-spec.x0)*i/4;
+    c.textAlign="center";c.textBaseline="top";c.fillText(value.toFixed(spec.xDigits),x(value),bottom+7);
+  }
+  c.fillText(spec.xLabel,(left+right)/2,height-17);
+  c.save();c.translate(11,(top+bottom)/2);c.rotate(-Math.PI/2);c.fillText(spec.yLabel,0,0);c.restore();
+  c.save();c.beginPath();c.rect(left,top,right-left,bottom-top);c.clip();
+  for(const series of spec.series) {
+    c.strokeStyle=series.color;c.lineWidth=series.dash ? 1.4 : 2.2;
+    c.setLineDash(series.dash ? [5,4] : []);c.beginPath();
+    series.points.forEach(([a,b],i)=>i ? c.lineTo(x(a),y(b)) : c.moveTo(x(a),y(b)));
+    c.stroke();
+  }
+  c.strokeStyle="#f1f6ff";c.lineWidth=1;c.setLineDash([3,5]);c.beginPath();
+  c.moveTo(x(spec.cursor),top);c.lineTo(x(spec.cursor),bottom);c.stroke();c.restore();
+  return pixel => spec.x0+(spec.x1-spec.x0)*Math.max(0,Math.min(1,(pixel-left)/(right-left)));
+}
+function drawEnergy() {
+  const p=parameters[ui.region.value], b=Number(ui.field.value);
+  const low=Number(ui.field.min), high=Number(ui.field.max);
+  const lines=Array.from({length:4},()=>[]);
+  for(let i=0;i<=240;i++) {
+    const field=low+(high-low)*i/240, d=detuning(p,field);
+    const split=Math.hypot(d,2*coupling(p));
+    [d/2,-d/2,split/2,-split/2].forEach((value,k)=>lines[k].push([field,value]));
+  }
+  const gap = Math.hypot(detuning(p,b),2*coupling(p));
+  const limit = 0.55*Math.hypot((high-low)/2*(GAMMA_E-GAMMA_N),2*coupling(p));
+  plotField=chart(ui.energy,{x0:low,x1:high,y0:-limit,y1:limit,xDigits:2,
+    xLabel:"Axial field (mT)",yLabel:"E/h (MHz)",yFormat:v=>v.toFixed(1),cursor:b,
+    series:lines.map((points,i)=>({points,color:i<2 ? colors.gray : colors.mint,dash:i<2}))});
+  ui.fieldValue.value=ui.bRead.textContent=b.toFixed(3)+" mT";
+  ui.gapRead.textContent=gap.toFixed(2)+" MHz";
+  ui.mixRead.textContent=(100*(2*coupling(p)/gap)**2).toFixed(1)+"%";
+}
+function drawTime() {
+  if (!samples.length) return;
+  const sample=samples[Number(ui.time.value)] ?? samples[0];
+  const teaching=ui.model.value==="3";
+  const curves=teaching ? ["n"] : ["n","e","s"];
+  const series=curves.map((key,i)=>({color:[colors.mint,colors.blue,colors.gold][i],
+    points:samples.map(row=>[row.t,row[key]])}));
+  chart(ui.dynamics,{x0:0,x1:samples.at(-1).t||1,y0:-1,y1:1,xDigits:2,
+    xLabel:"Time (µs)",yLabel:"Population / polarization",yFormat:v=>Math.round(v*100)+"%",
+    cursor:sample.t,shade:validatedSettings.on,series});
+  ui.timeValue.value=sample.t.toFixed(3)+" µs";
+  for(const direction of ["up","down"]) {
+    byId(direction+"Meter").value=sample[direction];
+    byId(direction+"Value").value=(100*sample[direction]).toFixed(1)+"%";
+  }
+}
+function stop() {
+  cancelAnimationFrame(animation);
+  animation=0;
+  ui.play.textContent="Play buildup";
+}
+function run() {
+  stop();
+  const inputs=[ui.laser,ui.on,ui.wait];
+  if (inputs.some(el=>!el.validity.valid || el.value==="")) {
+    ui.csv.disabled=true;
+    ui.play.disabled=true;
+    return;
+  }
+  ui.csv.disabled=false;
+  const model=Number(ui.model.value);
+  ui.preset.disabled=model===3;
+  ui.electronLegend.hidden=ui.singletLegend.hidden=model===3;
+  ui.modelNote.textContent={
+    3:"Coherent flip-flop with an effective optical reset. Timing is illustrative.",
+    5:"Ground and excited mₛ = 0, −1 levels plus a singlet.",
+    7:"Ground and excited mₛ = 0, ±1 levels plus a singlet."
+  }[model];
+  ui.pairNote.textContent="|0, ↓⟩ and |−1, ↑⟩ in the "+(ui.region.value==="es"?"excited":"ground")+" triplet. Click the plot to move the field cursor.";
+  validatedSettings={p:parameters[ui.region.value],region:ui.region.value,
+    field:Number(ui.field.value),model,preset:Number(ui.preset.value),
+    laser:Number(ui.laser.value),on:Number(ui.on.value),wait:Number(ui.wait.value)};
+  samples=simulate(validatedSettings);
+  ui.time.max=samples.length-1;
+  ui.time.value=samples.length-1;
+  ui.play.disabled=samples.length===1;
+  drawEnergy();
+  drawTime();
+}
+function updateRegion() {
+  const p=parameters[ui.region.value], b=centerField(p);
+  ui.field.min=(b-p.width).toFixed(3);
+  ui.field.max=(b+p.width).toFixed(3);
+  ui.field.value=b.toFixed(3);
+  run();
+}
+function play() {
+  if(animation) return stop();
+  const start=performance.now();
+  ui.play.textContent="Pause";
+  function frame(now) {
+    const progress=Math.min(1,(now-start)/2800);
+    const t=progress*samples.at(-1).t;
+    let index=Number(ui.time.value);
+    while(index>0 && samples[index].t>t) index--;
+    while(index+1<samples.length && samples[index+1].t<=t) index++;
+    ui.time.value=index;drawTime();
+    if(progress<1) animation=requestAnimationFrame(frame);
+    else stop();
+  }
+  animation=requestAnimationFrame(frame);
+}
+function download() {
+  const teaching=ui.model.value==="3";
+  const headings=["region","model_levels","table_I_preset","field_mT","excitation_per_us","laser_on_us",
+    "time_us","nuclear_up","nuclear_down","signed_nuclear_polarization"];
+  if(!teaching) headings.push("ground_ms0_population","singlet_population");
+  const rows=samples.map(({t,up,down,n,e,s})=>{
+    const row=[ui.region.value,ui.model.value,teaching?"":Number(ui.preset.value)+1,ui.field.value,
+      ui.laser.value,ui.on.value,t,up,down,n];
+    if(!teaching) row.push(e,s);
+    return row.join(",");
+  });
+  const url=URL.createObjectURL(new Blob([[headings.join(","),...rows].join("\n")+"\n"],{type:"text/csv"}));
+  const link=document.createElement("a");
+  link.href=url;link.download="maglab-"+ui.region.value+"lac.csv";link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+ui.region.addEventListener("change",updateRegion);
+ui.center.addEventListener("click",updateRegion);
+for(const control of [ui.model,ui.preset,ui.laser,ui.on,ui.wait]) control.addEventListener("change",run);
+let runFrame=0;
+ui.field.addEventListener("input",()=>{
+  drawEnergy();
+  cancelAnimationFrame(runFrame);
+  runFrame=requestAnimationFrame(run);
+});
+ui.energy.addEventListener("click",event=>{
+  if(!plotField) return;
+  ui.field.value=plotField(event.offsetX).toFixed(3);
+  run();
+});
+ui.time.addEventListener("input",()=>{stop();drawTime();});
+ui.play.addEventListener("click",play);
+ui.csv.addEventListener("click",download);
+new ResizeObserver(()=>{drawEnergy();drawTime();}).observe(ui.energy);
+updateRegion();
+</script></body></html>
