@@ -1,0 +1,115 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MagLab • Magnetic Field Simulation</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf1f6;color:#17283f;font:14px system-ui,sans-serif}header,.row,.bar,nav{display:flex;align-items:center;gap:10px}header{background:#101f33;color:white;padding:15px 3%;flex-wrap:wrap}strong{font-size:21px;letter-spacing:-.7px}header span{color:#c6d3e2;border-left:1px solid #536274;padding-left:16px;margin-left:6px}button,select,input{font:inherit;border:1px solid #d5dee7;background:white;color:inherit;padding:9px 11px;border-radius:7px;min-width:0}button,select{cursor:pointer}button{font-weight:550;font-size:13px}button:hover,select:hover{border-color:#05aaac}header button,.dark button{background:#21354e;border-color:#43556e;color:white}.push{margin-left:auto}button.primary{background:#58e2ca;color:#092e37;border:0}main{display:grid;grid-template-columns:306px minmax(0,1fr);gap:18px;max-width:1580px;margin:auto;padding:20px 3%}section,aside{border-radius:13px;background:white;border:1px solid #dce3eb;overflow:hidden}aside{padding:19px;align-self:start}h2{font-size:16px;margin:0}h3{font-size:11px;text-transform:uppercase;letter-spacing:1.45px;color:#577087;margin:19px 0 11px}nav{gap:4px}nav button{flex:1;padding:8px 2px;font-size:12px}nav svg{display:block;margin:0 auto 6px}button.on{color:#007a75;background:#e4faf5;border-color:#37bdaa}.fields{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin:10px 0}label,small,summary{font-size:12px;color:#536980}input,select{width:100%;margin-top:5px;font-size:14px;color:#182b41;font-variant-numeric:tabular-nums}hr{border:0;border-top:1px solid #e3e9ee;margin:18px 0}summary{cursor:pointer}details{margin-top:15px;line-height:1.55;color:#506077;font-size:13px}.dark{background:radial-gradient(ellipse at 50% 50%,#1d3950,#101d30);color:white;position:relative;border:0}.bar{padding:15px 18px;flex-wrap:wrap}.dark .bar{position:absolute;width:100%;z-index:1}.dark small{color:#a7bfd1}.dark button{padding:6px 10px}.dark footer{position:absolute;bottom:15px;left:19px;right:19px;pointer-events:none}.dark canvas{height:clamp(355px,46vh,560px);cursor:grab;touch-action:none}canvas{display:block;width:100%;height:245px}#chart{cursor:crosshair}#results{margin-top:16px}.tabs{display:flex;gap:5px}.tabs button{padding:7px 10px}#legend{padding:0 20px;flex-wrap:wrap;font-size:13px;font-weight:600}#legend select{width:auto;margin:0;padding:4px 8px}#readout{min-height:32px;text-align:center;padding:5px 10px;color:#49627a;font:12px monospace}#notice{font-size:12px;line-height:1.5;color:#087973;margin-top:8px}#error{background:#fff1dc;color:#753500;padding:12px;border-radius:7px;margin-bottom:10px}.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 25px;align-items:end;gap:4px;margin-bottom:5px}.trio input,.trio button{padding:8px 4px}#credit{font-size:11px;color:#64758c;text-align:right;padding:10px 0}#center{font-size:19px;color:#61efd4;font-weight:600}.dark footer .push{text-align:right} @media(max-width:820px){main{grid-template-columns:1fr}header span{display:none}aside{padding:14px}.dark canvas{height:355px}header{gap:5px}header button{padding:8px}strong{font-size:18px}.bar{padding:12px}#legend{gap:7px}.dark footer small.push{display:none}}
+
+nav{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+nav button{display:flex;align-items:center;justify-content:center;gap:3px}
+nav svg{width:32px;height:24px;margin:0}
+#sliceBox{padding:10px 24px 0;text-align:center}#slice{padding:0;accent-color:#008777}
+#volume.on{background:#e4faf5}.triple{grid-template-columns:repeat(3,minmax(0,1fr))}
+
+#types button{gap:4px}#types svg{width:26px}
+#spacing{margin:10px 0;padding:10px;background:#eff8f8;border-radius:8px;line-height:1.55;font-size:12px;color:#24565e}
+#comparison{margin-top:12px;padding:14px;background:white;border-radius:10px;font-size:13px}
+#comparison table{width:100%;margin:12px 0;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#comparison td,#comparison th{padding:7px 3px;text-align:right;border-bottom:1px solid #e1eaef}
+#comparison td:first-child,#comparison th:first-child{text-align:left}
+#comparison button{padding:5px}
+#form .row button{flex:1}
+
+#pairTabs{display:flex;gap:6px;margin:12px 0}
+#pairTabs button{flex:1;padding:7px 3px;border-bottom:3px solid var(--ink)}
+#pairTabs small{display:block;font-weight:400;margin-top:3px}
+.toggle{display:flex;align-items:center;gap:7px;margin:10px 0;font-size:13px;color:#21374e}
+.toggle input{width:auto;margin:0;accent-color:#008578}
+#pairSummary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+#pairSummary[hidden]{display:none}
+#pairSummary div{font-size:13px;background:white;border-radius:8px;border:1px solid #d5dee7;border-left:4px solid var(--ink);padding:10px 12px}
+#pairSummary b{font-size:15px;display:block;margin-top:3px}
+#pairSummary small{display:block}
+#pairSummary>small{grid-column:1/-1}
+#gapHint{display:block;margin:6px 0 12px;line-height:1.5}
+@media(max-width:550px){#pairSummary div{padding:7px 4px}#pairSummary b{font-size:12px}}
+
+#traceTools{display:flex;align-items:center;gap:12px;padding:8px 15px;background:#1a3047;flex-wrap:wrap}
+#traceTools label{color:#e2f0ff;display:flex;align-items:center;gap:6px;margin:0}
+#traceTools input,#traceTools select{width:auto;margin:0;accent-color:#ffc75a}
+#traceTools select{background:#283e56;color:white;border:1px solid #53697f;padding:4px 7px;font-size:12px}
+#traceTools small{font-size:11px;color:#c6d6e6}
+.dark footer{bottom:59px}
+@media(max-width:620px){#traceTools small{display:none}.dark footer{bottom:63px}}
+
+#opt{width:min(640px,95vw);max-height:92vh;padding:22px;border:none;border-radius:15px;color:#142942;box-shadow:0 12px 60px #10213144}
+#opt::backdrop{background:#10213799}
+#opt p,#optStatus{font-size:13px;line-height:1.55}
+#optStatus{color:#006e64;font-weight:600;margin:10px 0}
+#opt small{line-height:1.5}
+#opt h2{font-size:19px}
+#opt h3{margin:14px 0 6px}
+.optGrid,.optBounds{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:6px}
+.optBounds{grid-template-columns:1.3fr 1fr 1fr;align-items:center;gap:4px 10px;font-size:13px}
+.optGrid label{min-width:0}
+#opt input,#opt select{padding:7px}
+#opt .actions{margin:14px 0;flex-wrap:wrap}
+#opt progress{accent-color:#00897b;max-width:125px}
+#proposal table{border-collapse:collapse;width:100%;margin-top:10px;font-size:13px;font-variant-numeric:tabular-nums}
+#proposal td,#proposal th{padding:6px;border-bottom:1px solid #dfe7ef;text-align:right}
+#proposal tr>:first-child{text-align:left}
+#proposal tr>:last-child{background:#eefaf7}
+#optOpen{width:100%;margin-top:12px;padding:12px;background:#046f69;color:white}
+@media(max-width:570px){.optGrid{grid-template-columns:1fr 1fr}#opt{padding:14px}}
+
+.magHome{color:white;text-decoration:none}
+#types button:last-child{grid-column:1/-1}
+#vertices{display:block;width:100%;margin-top:5px;border:1px solid #b9cad8;font:13px/1.6 monospace;padding:8px;resize:vertical;border-radius:6px;color:#14314a}
+#vertices:invalid{border-color:#ce672b}
+.pathActions{margin:8px 0}
+#wireInfo{background:#e8f7f5;color:#175d56;border-radius:6px;padding:8px;margin-top:10px;font-size:12px}
+#gradControls{margin:0 18px 12px;display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+#gradTools:not([hidden]){display:flex;flex-wrap:wrap;align-items:end;gap:10px}
+#gradControls select,#gradControls input{display:block;padding:6px 9px;width:auto}
+#gradControls input{width:105px}
+#gradTools small{max-width:320px;line-height:1.55}
+</style>
+<header><svg width="32" height="32" viewBox="0 0 32 32" stroke="#57ebcc" stroke-width="2" fill="none"><g transform="rotate(32 16 16)"><ellipse cx="11" cy="16" rx="6" ry="13"/><ellipse cx="16" cy="16" rx="6" ry="13"/><ellipse cx="21" cy="16" rx="6" ry="13"/></g></svg><a class="magHome" href="https://rtavakol.github.io/NV-Simulation/maglab.html#magnetic-coil" title="Back to MagLab"><strong>MagLab</strong> ↗</a><span>Magnetic Field Simulation</span><button class="push" onclick="file.click()">↑ Import</button><input id="file" type="file" accept=".biot,.json" hidden><button class="primary" onclick="download('MagLab.json',JSON.stringify({o,map},null,2))">Save model</button></header>
+<main><aside><div class="row"><h2>Source setup</h2><button class="push" onclick="choose(o.type)">Reset</button></div><div id="notice"></div><h3>Geometry</h3><nav id="types"></nav><div id="form"></div>
+<details><summary>Model &amp; import notes</summary>Free space, fixed origin. Halbach arrays use uniformly polarized rectangular blocks with local radial and tangential edges. Arrows mark magnetization. Auto width fills 94% of the available flat width at the inner radius. Stagger changes the placement of adjacent rings, preserving the dipole orientation law. Custom increments may leave an angular mismatch at the seam.<p>Cos φ uses the MagLab saddle centre lines with closed end arcs. Turn j starts at asin((j + ½)/N), with j starting at zero. Lead wires, conductor width and the terminal gap are omitted. Birdcage uses one snapshot of the sinusoidal fundamental mode with current-conserving ring returns. No tuning, resonance, shielding or RF loading is modelled. Both cylinders are along Z and use the specified number of chords per full circle as a minimum arc resolution.</p> Gold curves trace the 3D field in both directions from a regular seed grid. Their spacing is illustrative. Lines are truncated near nulls, sharp bends and the view boundary. Use the plots for magnitudes. A cuboid uses a uniform prescribed polarization with relative recoil permeability 1. Its field is evaluated analytically from the six faces. Surface samples are blank. The arrow shows the normalized magnetization direction. Volume positions include both endpoints. CSV includes every slice. Cuboid import supports one hard material, axis-aligned dimensions and a centred volume. Planar settings and multipole controls are ignored.<p>Helmholtz pairs are centred at the origin. Both windings share the same dimensions and turns. Positive current gives a positive axial field. Anti-Helmholtz reverses the coil at the negative coordinate. Auto spacing cancels the second derivative of the axial field at the origin for the same-current pair. The anti-Helmholtz option keeps this spacing unless you override it. Shapes are ideal filaments. Display thickness is illustrative and physical clearance is not checked. Other coil models use a fixed Z axis.</p> Dimensions in mm. Positive current runs counterclockwise viewed from +Z. Loops are ideal filaments. Bulk coils use an N × N uniform midpoint grid over the winding cross-section. Racetrack bends use straight segments. Increase sampling to check convergence, especially near windings. Values inside conductors are unreliable. Singular samples are blank.<p>Import one source or a set of straight-segment Wire paths with optional coaxial loops. Wire imports copy supply currents into independent paths and ignore wire thickness, probe settings and display options. Bare lengths use metres. Loop rows are interpreted as radius, Z and turns. Only the axial line scan is read. Planar settings, transforms, visual styles and original solver resolution are not imported. Use JSON to reopen a Magnetic Field Simulation model.</p></details></aside>
+<div><div id="error" hidden></div>
+<section class="dark"><div class="bar"><h2>3D geometry</h2><button class="push" onclick="view(o.type==='Helmholtz'?-.63:.68,.42)">Iso</button><button onclick="view(0,0)">Front</button><button onclick="view(0,Math.PI/2)">Top</button></div>
+<canvas id="scene"></canvas><footer class="row"><div><small>Field at origin · |B|</small><div id="center"></div></div><small class="push">Drag to rotate &nbsp; · &nbsp; Scroll to zoom<br>Turquoise marks the probe</small></footer><div id="traceTools"><label><input id="showLines" type="checkbox" onchange="refreshLines()">Field lines</label><label>Density<select id="density" onchange="refreshLines()"><option value="3" selected>Low</option><option value="5">Medium</option><option value="7">High</option></select></label><small id="traceHint">Arrows show the direction of B</small></div></section>
+<div id="pairSummary" hidden></div><div id="comparison" hidden></div><section id="results"><div class="bar"><h2 id="plotTitle">Magnetic field</h2><div class="tabs push"><button id="linear" onclick="mode(false)">Line</button><button id="planar" onclick="mode(true)">Plane</button><button id="volume" onclick="mode(2)">Volume</button></div><button id="exporter" onclick="csv()">↓ CSV</button></div><div id="gradControls"><label>Plot<select id="quantity" onchange="selectGradient()"><option>Field</option><option>Gradient</option></select></label><div id="gradTools" hidden><label>Derivative<select id="gradSelect" onchange="selectGradient()"></select></label><label>Step h (mm)<input type="number" step="any" id="gradH" onchange="selectGradient()"></label><small>∂Bx/∂y uses Bx at y ± h, regardless of scan axis. Halve h to check convergence. Avoid wires and material boundaries. Gradient CSV includes all nine derivatives.</small></div></div><div class="row" id="legend"></div><div id="sliceBox" hidden><label id="sliceLabel" for="slice"></label><input id="slice" type="range" min="0" step="1" oninput="showSlice(+this.value)"></div><canvas id="chart"></canvas><div id="readout"></div></section><div id="credit">Developed by R. Tavakoli Dinani · MagLab &nbsp; / &nbsp; v0.6</div></div></main>
+<dialog id="opt" aria-labelledby="optTitle">
+<div class="row"><h2 id="optTitle">Halbach optimizer</h2><button class="push" onclick="$('opt').close()">Close</button></div>
+<p id="fixed"></p>
+<form id="settings">
+<h3>Target at the centre</h3>
+<div class="optGrid">
+<label>Bias (mT)<input name="target" type="number" step="any" value="8" required></label>
+<label>Azimuth (°)<input name="angle" type="number" step="any" value="0" required></label>
+<label>Tolerance (%)<input name="tol" type="number" step="any" value="0.1" required></label>
+<label>Minimize peak<select name="metric"><option value="vector">Vector error</option><option value="mag">Magnitude error</option></select></label>
+</div>
+<small>XY field · 0° along +X, 90° along +Y. Tolerance applies to the centre vector relative to the target magnitude.</small>
+<h3>Centred diamond · mm</h3>
+<div class="optGrid">
+<label>X size<input name="x" type="number" step="any" value="1.45" required></label>
+<label>Y size<input name="y" type="number" step="any" value="1.45" required></label>
+<label>Z size<input name="z" type="number" step="any" value="0.5" required></label>
+<label>Ring count<input name="count" type="number" min="1" max="10" value="2" required></label>
+</div>
+<h3>Search limits · mm</h3>
+<div class="optBounds">
+<span></span><small>Minimum</small><small>Maximum</small>
+<span>Radial depth</span><input aria-label="Minimum depth" name="d0" type="number" step="any" value="0.5" required><input aria-label="Maximum depth" name="d1" type="number" step="any" value="14" required>
+<span>Axial length</span><input aria-label="Minimum length" name="l0" type="number" step="any" value="4" required><input aria-label="Maximum length" name="l1" type="number" step="any" value="40" required>
+<span>Ring gap</span><input aria-label="Minimum gap" name="g0" type="number" step="any" value="0" required><input aria-label="Maximum gap" name="g1" type="number" step="any" value="40" required>
+</div>
+<label class="toggle"><input name="rotate" type="checkbox" checked>Search angular stagger between rings</label>
+<small>Uses dipole magnetization and sets its offset to aim the field. Uncheck to keep the current stagger. Gap and stagger have no effect on a single ring.</small>
+<div class="row actions"><button class="primary" id="startOpt">Optimize array</button><button type="button" id="stopOpt" hidden>Cancel</button><button type="reset">Reset inputs</button><progress hidden id="progressOpt" max="100"></progress></div>
+</form>
+<div id="optStatus" role="status"></div>
+<div id="proposal" hidden></div>
+<small>Numerical search over ideal blocks. Peak errors are sampled relative to the centre. Manufacturing tolerances, material variation and assembly errors are excluded.</small>
+</dialog>
+<script src="physics.js"></script><script src="wires.js"></script><script src="editor.js"></script><script src="studio.js"></script><script src="panel.js"></script></html>
